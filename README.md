@@ -1,5 +1,516 @@
 # mq-one
 
+A lightweight, transport-independent mq-one library for Node.js and TypeScript.
+
+This library provides a reusable processing pipeline for asynchronous messages, including:
+
+- Message validation
+- Automatic retries
+- Retry queues
+- Dead-letter handling
+- Logging
+- JSON deserialization
+- Error handling
+
+It is designed to work with any messaging system, including:
+
+- RabbitMQ
+- Apache Kafka
+- Amazon SQS
+- Azure Service Bus
+- Google Pub/Sub
+- NATS
+- Custom message transports
+
+The transport library is responsible for receiving and sending messages. This library is responsible for processing them.
+
+---
+
+# Why mq-one?
+
+Most messaging libraries only provide APIs for sending and receiving messages.
+
+```
+RabbitMQ
+ Kafka
+  SQS
+
+   ↓
+
+receive()
+
+   ↓
+
+ send()
+```
+
+However, real-world applications usually require much more:
+
+- Parse JSON
+- Validate messages
+- Retry failed operations
+- Retry later if external services are unavailable
+- Move permanently failed messages to a dead-letter queue
+- Log failures
+- Track retry count
+
+Instead of implementing these concerns in every application, mq-one provides a reusable processing pipeline.
+
+```
+            Receive Message
+                   │
+                   ▼
+            Deserialize JSON
+                   │
+                   ▼
+               Validate
+                   │
+                   ▼
+             Business Logic
+                   │
+                   ▼
+                Success
+                   │
+                   ▼
+              Retry Logic
+                   │
+         ┌─────────┴─────────┐
+         ▼                   ▼
+ Retry Immediately      Retry Later
+         │                   │
+         └─────────┬─────────┘
+                   ▼
+            Dead Letter Queue
+```
+
+---
+
+# Features
+
+- Generic processing pipeline
+- Transport independent
+- JSON parsing
+- Validation support
+- Immediate retry
+- Delayed retry
+- Retry count tracking
+- Dead-letter handling
+- Configurable retry limits
+- Generic logging
+- Type-safe APIs
+
+---
+
+# Processing Pipeline
+
+The default processing flow is:
+
+```
+      Receive
+
+          ↓
+
+     Parse JSON
+
+          ↓
+
+      Validate
+
+          ↓
+
+Execute Business Logic
+
+          ↓
+
+       Success
+```
+
+If processing fails:
+
+```
+       Failure
+
+          ↓
+
+    Retry Strategy
+
+          ↓
+
+        Retry
+
+          ↓
+
+Dead Letter Queue (optional)
+```
+
+---
+
+# Retry Mechanisms
+
+One of the main goals of this library is to support different retry strategies.
+
+Not every failure should be retried in the same way.
+
+The library supports **two completely different retry models**.
+
+---
+
+## 1. Immediate Retry
+
+Use immediate retry for temporary failures inside the current process.
+
+Typical examples:
+
+- Database deadlock
+- Temporary network glitch
+- HTTP timeout
+- Transient service error
+
+```
+   Write
+
+     ↓
+
+    Fail
+
+     ↓
+
+Wait 1 second
+
+     ↓
+
+   Retry
+
+     ↓
+
+Wait 5 seconds
+
+     ↓
+
+   Retry
+
+     ↓
+
+  Success
+```
+
+This retry strategy is implemented by:
+
+- `writeWithRetry()`
+- `RetryWriter`
+- `RetrySender`
+
+Example:
+
+```ts
+const retries = [1000, 5000, 10000];
+
+await writeWithRetry(order, saveOrder, retries);
+```
+
+---
+
+## 2. Delayed Retry (Retry Queue)
+
+Immediate retry is not always appropriate.
+
+Imagine your application writes data to Google Firestore.
+
+If Firestore becomes unavailable because of a network outage, retrying after one second will probably fail again.
+
+Instead, retry much later.
+
+Example schedule:
+
+```
+1st retry → 60 seconds
+
+2nd retry → 180 seconds
+
+3rd retry → 360 seconds
+```
+
+Instead of blocking the current process, the message is published back to a retry queue.
+
+```
+      Consumer
+
+          ↓
+
+        Write
+
+          ↓
+
+         Fail
+
+          ↓
+
+Publish to Retry Queue
+
+          ↓
+
+         Wait
+
+          ↓
+
+     Consume Again
+```
+
+This strategy is implemented by:
+
+- `write()`
+- `RetryService`
+
+---
+
+# Retry Count
+
+Retry count is stored inside the message header.
+
+```
+retryCount = 1
+
+retryCount = 2
+
+retryCount = 3
+```
+
+Because the retry count travels with the message:
+
+- it survives application restarts
+- it survives crashes
+- it works in distributed systems
+- it works with multiple consumers
+
+No in-memory retry tracking is required.
+
+---
+
+# Retry Limit
+
+Every retry queue should define a retry limit.
+
+Example:
+
+```
+ Retry Limit = 5
+
+       ↓
+
+    Retry 1
+
+       ↓
+
+    Retry 2
+
+       ↓
+
+    Retry 3
+
+       ↓
+
+    Retry 4
+
+       ↓
+
+    Retry 5
+
+       ↓
+
+Dead Letter Queue
+```
+
+After the retry limit is exceeded, the message is forwarded to the error handler.
+
+---
+
+# Dead Letter Handling
+
+Messages that cannot be processed successfully after all retry attempts should not be retried forever.
+
+Instead, they are sent to an error handler.
+
+Typical implementations include:
+
+- Dead Letter Queue
+- Error Queue
+- Database
+- File
+- Alert System
+
+Example:
+
+```ts
+const handler = new ErrorHandler(logError);
+```
+
+---
+
+# Validation
+
+Messages can be validated before business processing.
+
+```
+       Receive
+
+          ↓
+
+       Validate
+
+          ↓
+
+       Invalid
+
+          ↓
+
+Discard / Error Handler
+```
+
+Example:
+
+```ts
+const errors = await validate(order);
+
+if (errors.length > 0) {
+    ...
+}
+```
+
+---
+
+# JSON Parsing
+
+The handler automatically supports JSON messages.
+
+```
+  RabbitMQ
+
+      ↓
+
+ JSON String
+
+      ↓
+
+   Object
+
+      ↓
+
+Business Logic
+```
+
+JSON parsing can also be disabled when processing plain text.
+
+---
+
+# Generic Transport
+
+The processing framework knows nothing about RabbitMQ.
+
+It only requires two operations:
+
+```
+Receive
+
+Send
+```
+
+This allows the same processing pipeline to work with:
+
+- RabbitMQ
+- Kafka
+- SQS
+- Azure Service Bus
+- Google Pub/Sub
+- NATS
+
+without changing business logic.
+
+---
+
+# Example
+
+```ts
+const handler = createHandler(
+    saveOrder,
+    validateOrder,
+    retryService.retry,
+    5
+);
+
+consumer.consume(handler.handle);
+```
+
+Business code only implements:
+
+- validation
+- business logic
+
+Everything else is handled by the framework.
+
+---
+
+# Design Philosophy
+
+This library intentionally separates **message transport** from **mq-one**.
+
+```
+Business Application
+
+        │
+
+        ▼
+
+      mq-one
+--------------------------
+   Validation
+     Retry
+  Retry Queue
+  Dead Letter
+    Logging
+  JSON Parsing
+
+        │
+
+        ▼
+
+Transport Library
+--------------------------
+    RabbitMQ
+      Kafka
+       SQS
+Azure Service Bus
+
+        │
+
+        ▼
+
+  Message Broker
+```
+
+Transport libraries should focus on:
+
+- Connecting
+- Publishing
+- Consuming
+
+Processing libraries should focus on:
+
+- Validation
+- Retry
+- Error handling
+- Business workflow
+
+Keeping these responsibilities separate makes both layers simpler, easier to test, and reusable across different messaging systems.
+
+---
+
+# License
+
+MIT
+
+
+# mq-one
+
 ## Message Queue
 A message queue is a communication method used in software systems to exchange information between different components or services asynchronously. It provides a way to send messages between producers (senders) and consumers (receivers) without requiring both parties to interact with the message queue at the same time. This decoupling allows for more scalable, reliable, and flexible system architectures.
 
@@ -48,7 +559,7 @@ I and my team, we standardize 9 GO libraries, of 7 message queues, and created t
 - RabbitMQ nodejs library is at [rabbitmq-ext](https://www.npmjs.com/package/rabbitmq-ext), to wrap and simplify [amqplib](https://www.npmjs.com/package/amqplib). The sample is at [rabbitmq-sample](https://github.com/typescript-tutorial/rabbitmq-sample)
 - RabbitMQ GO library is at [rabbitmq](https://github.com/core-go/rabbitmq), to wrap and simplify [rabbitmq/amqp091-go](https://github.com/rabbitmq/amqp091-go). The sample is at [go-rabbit-mq-sample](https://github.com/project-samples/go-rabbit-mq-sample)
 #### Apache Kafka
-- A distributed streaming platform that handles high-throughput, low-latency message processing. It is often used for building real-time data pipelines and streaming applications.
+- A distributed streaming platform that handles high-throughput, low-latency mq-one. It is often used for building real-time data pipelines and streaming applications.
 - Kafka nodejs library is at [kafka-plus](https://www.npmjs.com/package/kafka-plus), to wrap and simplify [kafkajs](https://www.npmjs.com/package/kafkajs). The sample is at [kafka-sample](https://github.com/typescript-tutorial/kafka-sample)
 - Kafka GO library is at [kafka](https://github.com/core-go/kafka), to wrap and simplify 3 Kafka GO libraries: [segmentio/kafka-go](https://github.com/segmentio/kafka-go), [IBM/sarama](https://github.com/IBM/sarama) and [confluent](https://github.com/confluentinc/confluent-kafka-go). The sample is at [go-kafka-sample](https://github.com/project-samples/go-kafka-sample)
 #### Amazon SQS (Simple Queue Service)
