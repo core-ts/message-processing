@@ -1,6 +1,6 @@
 {
-  "name": "mq-one",
-  "version": "0.1.8",
+  "name": "message-processing",
+  "version": "0.0.2",
   "description": "one-mq",
   "main": "./lib/index.js",
   "types": "./src/index.ts",
@@ -17,12 +17,21 @@
   },
   "repository": {
     "type": "git",
-    "url": "git@github.com/core-ts/mq"
+    "url": "git@github.com/core-ts/message-processing"
   },
   "keywords": [
+    "message processing",
+    "message processor",
+    "message process",
+    "message-processing",
+    "message-processor",
+    "message-process",
     "mq",
     "mq-one",
     "one-mq",
-    "message-queue"
+    "one message queue",
+    "message queue",
+    "message-queue",
+    "one-message-queue"
   ]
 }

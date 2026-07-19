@@ -1,4 +1,4 @@
-# mq-one
+# message-processing
 
 A lightweight TypeScript library for building reliable asynchronous message processing pipelines.
 
@@ -102,13 +102,13 @@ The transport library is responsible for receiving and sending messages. This li
 # Installation
 
 ```bash
-npm install mq-one
+npm install message-processing
 ```
 
 or
 
 ```bash
-yarn add mq-one
+yarn add message-processing
 ```
 
 
@@ -116,11 +116,11 @@ yarn add mq-one
 
 # Concepts
 
-The framework separates responsibilities into independent components.
+The library separates responsibilities into independent components.
 
 | Component | Responsibility |
 |-----------|----------------|
-| Handler | Coordinates the processing pipeline |
+| Processor | Coordinates the processing pipeline |
 | validate | Validates incoming messages |
 | write | Executes business logic |
 | retry | Sends failed messages to a retry queue |
@@ -133,9 +133,9 @@ The framework separates responsibilities into independent components.
 # Basic Usage
 
 ```ts
-import { Handler } from "mq-one";
+import { Processor } from "message-processing";
 
-const handler = new Handler<Order>(
+const processor = new Processor<Order>(
     saveOrder,
     validateOrder,
     [],
@@ -144,7 +144,7 @@ const handler = new Handler<Order>(
     console.log
 );
 
-await handler.handle(message);
+await processor.process(message);
 ```
 
 ---
@@ -183,7 +183,7 @@ async function saveOrder(order: Order): Promise<number> {
 }
 ```
 
-The framework manages retries and error handling.
+The library manages retries and error handling.
 
 ---
 
@@ -192,7 +192,7 @@ The framework manages retries and error handling.
 Instead of retrying immediately, failed messages can be sent back to another queue.
 
 ```ts
-const handler = new Handler(
+const processor = new Processor(
     saveOrder,
     validateOrder,
     [],
@@ -328,7 +328,7 @@ This keeps retry information separate from the business payload.
 The header name is configurable.
 
 ```ts
-new Handler(
+new Processor(
     write,
     validate,
     [],
@@ -345,7 +345,7 @@ new Handler(
 
 # Dead Letter Handler
 
-After the retry limit is exceeded, the framework invokes the configured error handler.
+After the retry limit is exceeded, the library invokes the configured error handler.
 
 ```ts
 async function saveDeadLetter(
@@ -371,7 +371,7 @@ Possible implementations include:
 Optional logging callbacks provide visibility into processing.
 
 ```ts
-const handler = new Handler(
+const processor = new Processor(
     write,
     validate,
     [],
@@ -381,7 +381,7 @@ const handler = new Handler(
 );
 ```
 
-The framework logs events such as:
+The library logs events such as:
 
 - Message received
 - Validation failure

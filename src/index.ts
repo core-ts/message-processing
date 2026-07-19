@@ -6,6 +6,7 @@ export interface StringMap {
   [key: string]: string
 }
 export type Handle<T> = (data: T, header?: StringMap) => Promise<number>
+export type Process<T> = (data: T, header?: StringMap) => Promise<number>
 export type Consume<T> = (handle: (data: T, header?: StringMap) => Promise<number>) => void
 export type Read<T> = Consume<T>
 export type Subscribe<T> = Consume<T>
@@ -370,7 +371,7 @@ export async function send<T, R>(
   }
 }
 
-export function createHandler<T, R>(
+export function createProcessor<T, R>(
   write: (data: T) => Promise<number>,
   validate: (obj: T) => Promise<ErrorMessage[]>,
   retry: (data: T, header?: StringMap) => Promise<R>,
@@ -380,10 +381,10 @@ export function createHandler<T, R>(
   logError?: (msg: string) => void,
   logInfo?: (msg: string) => void,
   json?: boolean,
-): Handler<T, R> {
-  return new Handler<T, R>(write, validate, [], handleError, logError, logInfo, retry, limitRetry, retryCountName, json)
+): Processor<T, R> {
+  return new Processor<T, R>(write, validate, [], handleError, logError, logInfo, retry, limitRetry, retryCountName, json)
 }
-export class Handler<T, R> {
+export class Processor<T, R> {
   constructor(
     protected write: (data: T) => Promise<number>,
     protected validate?: (obj: T) => Promise<ErrorMessage[]>,
@@ -411,12 +412,12 @@ export class Handler<T, R> {
     } else {
       this.limitRetry = 0
     }
-    this.handle = this.handle.bind(this)
+    this.process = this.process.bind(this)
   }
   json?: boolean
   retryCountName: string
   limitRetry: number
-  async handle(data: T, attributes?: StringMap): Promise<number> {
+  async process(data: T, attributes?: StringMap): Promise<number> {
     if (this.logInfo) {
       this.logInfo(`Received message: ${toString(data)}`)
     }
