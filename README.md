@@ -685,18 +685,19 @@ The processing layer remains identical regardless of the transport.
 
 | Library | Responsibility                           |
 |----------|------------------------------------------|
-| [health-service](https://www.npmjs.com/package/health-service) | Health checks | 
-| [config-plus](https://www.npmjs.com/package/config-plus) | Configuration |
-| [validation-core](https://www.npmjs.com/package/validation-core) | Data validation |
-| [rabbitmq-transport](https://www.npmjs.com/package/rabbitmq-transport) | RabbitMQ transport and Health Check |
-| [activemq](https://www.npmjs.com/package/activemq) | ActiveMQ transport and Health Check |
-| [kafka-plus](https://www.npmjs.com/package/kafka-plus) | Kafka transport and Health Check |
-| [google-pubsub](https://www.npmjs.com/package/google-pubsub) | Google Pubsub transport and Health Check |
-| [nats-plus](https://www.npmjs.com/package/nats-plus) | NATS transport and Health Check |
-| [ibmmq-plus](https://www.npmjs.com/package/ibmmq-plus) | IBM MQ transport and Health Check |
-| [redis-messaging](https://github.com/core-ts/redis-messaging) | Redis Pubsub transport and Health Check |
-| [mysql2-core](https://www.npmjs.com/package/mysql2-core) | MySQL access and Health Check |
-| [mongodb-kit](https://www.npmjs.com/package/mongodb-kit) | MongoDB access and Health Check |
+| [`health-service`](https://www.npmjs.com/package/health-service) | Health checks | 
+| [`config-plus`](https://www.npmjs.com/package/config-plus) | Configuration |
+| [`logger-core`](https://www.npmjs.com/package/logger-core) | Structured logging |
+| [`validation-core`](https://www.npmjs.com/package/validation-core) | Data validation |
+| [`rabbitmq-transport`](https://www.npmjs.com/package/rabbitmq-transport) | RabbitMQ transport and Health Check |
+| [`activemq`](https://www.npmjs.com/package/activemq) | ActiveMQ transport and Health Check |
+| [`kafka-plus`](https://www.npmjs.com/package/kafka-plus) | Kafka transport and Health Check |
+| [`google-pubsub`](https://www.npmjs.com/package/google-pubsub) | Google Pubsub transport and Health Check |
+| [`nats-plus`](https://www.npmjs.com/package/nats-plus) | NATS transport and Health Check |
+| [`ibmmq-plus`](https://www.npmjs.com/package/ibmmq-plus) | IBM MQ transport and Health Check |
+| [`redis-messaging`](https://github.com/core-ts/redis-messaging) | Redis Pubsub transport and Health Check |
+| [`mysql2-core`](https://www.npmjs.com/package/mysql2-core) | MySQL access and Health Check |
+| [`mongodb-kit`](https://www.npmjs.com/package/mongodb-kit) | MongoDB access and Health Check |
 
 ---
 
