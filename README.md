@@ -36,65 +36,58 @@ The library uses generic types so the payload and the result of a producer callb
 
 `Processor` is intended for a consumer that should process a message locally and optionally repeat the write operation after failures.
 
-```text
-Transport receives message
-          |
-          v
-Processor.process(data, attributes)
-          |
-          v
-Optional JSON parsing
-          |
-          v
-Optional validation
-     /          \
- invalid        valid
-   |              |
- return 0      write(data)
-                  |
-             /    |     \
-         success failure  
-            |       |
-          result  configured retries?
-                    /       \
-                  yes        no
-                   |          |
-             timed retries  handleError
-                   |          |
-              result or -1  reject
+```mermaid
+flowchart TD
+    A[Transport receives message] --> B[Processor.process data, attributes]
+    B --> C{String payload and JSON mode enabled?}
+    C -- Yes --> D[Parse JSON]
+    C -- No --> G{Validation configured?}
+    D --> E{JSON parsing succeeds?}
+    E -- No --> F[Log invalid data and return -2]
+    E -- Yes --> G
+    G -- Yes --> H[Run validation]
+    G -- No --> K{Retry delays configured?}
+    H --> I{Validation errors?}
+    I -- Yes --> J[Log validation errors and return 0]
+    I -- No --> K
+    K -- No --> L[Call writeOnce]
+    L --> M{Write succeeds?}
+    M -- Yes --> N[Return write result]
+    M -- No --> O[Await handleError when provided, then reject]
+    K -- Yes --> P[Call writeWithRetry]
+    P --> Q{Write eventually succeeds?}
+    Q -- Yes --> R[Return write result]
+    Q -- No --> S[Log retry failure and return -1]
 ```
 
 ### `RetryProcessor`
 
 `RetryProcessor` is intended for a consumer whose failed write should be sent back through a producer callback for another processing attempt. It increments a string-valued retry counter in the message attributes before invoking that callback.
 
-```text
-Transport receives message
-          |
-          v
-RetryProcessor.process(data, attributes)
-          |
-          v
-Optional JSON parsing and validation
-          |
-          v
-write(data)
-     |
-  success --------------------> return write result
-     |
-  failure
-     |
-     v
-Increment retry-count attribute
-     |
-     +---- count <= limit ----> retry(data, attributes)
-     |                            |
-     |                         success: return 0
-     |                         failure: reject
-     |
-     +---- count > limit -----> handleError(data, attributes)
-                                  |
-                                reject
+```mermaid
+flowchart TD
+    A[Transport receives message] --> B[RetryProcessor.process data, attributes]
+    B --> C{String payload and JSON mode enabled?}
+    C -- Yes --> D[Parse JSON]
+    C -- No --> G{Validation configured?}
+    D --> E{JSON parsing succeeds?}
+    E -- No --> F[Log invalid data and return -2]
+    E -- Yes --> G
+    G -- Yes --> H[Run validation]
+    G -- No --> K[Call write helper]
+    H --> I{Validation errors?}
+    I -- Yes --> J[Log validation errors and return 0]
+    I -- No --> K
+    K --> L{Initial write succeeds?}
+    L -- Yes --> M[Return write result]
+    L -- No --> N[Increment retry-count attribute]
+    N --> O{Incremented count <= limit?}
+    O -- Yes --> P[Call retry data, attributes]
+    P --> Q{Retry callback succeeds?}
+    Q -- Yes --> R[Return 0]
+    Q -- No --> S[Reject with retry callback error]
+    O -- No --> T[Await handleError when provided]
+    T --> U[Reject with original write error]
 ```
 
 `RetryProcessor` does not implement the broker-specific retry queue or delay policy. The supplied `retry` callback decides how and where to publish the message. The transport adapter must preserve the attributes if the retry counter is to survive delivery.

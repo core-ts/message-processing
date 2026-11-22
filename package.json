@@ -1,6 +1,6 @@
 {
   "name": "message-processing",
-  "version": "0.0.6",
+  "version": "0.0.7",
   "description": "message processing",
   "main": "./lib/index.js",
   "types": "./src/index.ts",
@@ -24,13 +24,6 @@
     "message process",
     "message-processing",
     "message-processor",
-    "message-process",
-    "message queue",
-    "message-queue",
-    "one-message-queue",
-    "mq",
-    "mq-one",
-    "one-mq",
-    "one message queue"
+    "message-process"
   ]
 }
