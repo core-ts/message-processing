@@ -36,58 +36,65 @@ The library uses generic types so the payload and the result of a producer callb
 
 `Processor` is intended for a consumer that should process a message locally and optionally repeat the write operation after failures.
 
-```mermaid
-flowchart TD
-    A[Transport receives message] --> B[Processor.process data, attributes]
-    B --> C{String payload and JSON mode enabled?}
-    C -- Yes --> D[Parse JSON]
-    C -- No --> G{Validation configured?}
-    D --> E{JSON parsing succeeds?}
-    E -- No --> F[Log invalid data and return -2]
-    E -- Yes --> G
-    G -- Yes --> H[Run validation]
-    G -- No --> K{Retry delays configured?}
-    H --> I{Validation errors?}
-    I -- Yes --> J[Log validation errors and return 0]
-    I -- No --> K
-    K -- No --> L[Call writeOnce]
-    L --> M{Write succeeds?}
-    M -- Yes --> N[Return write result]
-    M -- No --> O[Await handleError when provided, then reject]
-    K -- Yes --> P[Call writeWithRetry]
-    P --> Q{Write eventually succeeds?}
-    Q -- Yes --> R[Return write result]
-    Q -- No --> S[Log retry failure and return -1]
+```text
+Transport receives message
+          |
+          v
+Processor.process(data, attributes)
+          |
+          v
+Optional JSON parsing
+          |
+          v
+Optional validation
+     /          \
+ invalid        valid
+   |              |
+ return 0      write(data)
+                  |
+             /    |     \
+         success failure  
+            |       |
+          result  configured retries?
+                    /       \
+                  yes        no
+                   |          |
+             timed retries  handleError
+                   |          |
+              result or -1  reject
 ```
 
 ### `RetryProcessor`
 
 `RetryProcessor` is intended for a consumer whose failed write should be sent back through a producer callback for another processing attempt. It increments a string-valued retry counter in the message attributes before invoking that callback.
 
-```mermaid
-flowchart TD
-    A[Transport receives message] --> B[RetryProcessor.process data, attributes]
-    B --> C{String payload and JSON mode enabled?}
-    C -- Yes --> D[Parse JSON]
-    C -- No --> G{Validation configured?}
-    D --> E{JSON parsing succeeds?}
-    E -- No --> F[Log invalid data and return -2]
-    E -- Yes --> G
-    G -- Yes --> H[Run validation]
-    G -- No --> K[Call write helper]
-    H --> I{Validation errors?}
-    I -- Yes --> J[Log validation errors and return 0]
-    I -- No --> K
-    K --> L{Initial write succeeds?}
-    L -- Yes --> M[Return write result]
-    L -- No --> N[Increment retry-count attribute]
-    N --> O{Incremented count <= limit?}
-    O -- Yes --> P[Call retry data, attributes]
-    P --> Q{Retry callback succeeds?}
-    Q -- Yes --> R[Return 0]
-    Q -- No --> S[Reject with retry callback error]
-    O -- No --> T[Await handleError when provided]
-    T --> U[Reject with original write error]
+```text
+Transport receives message
+          |
+          v
+RetryProcessor.process(data, attributes)
+          |
+          v
+Optional JSON parsing and validation
+          |
+          v
+write(data)
+     |
+  success --------------------> return write result
+     |
+  failure
+     |
+     v
+Increment retry-count attribute
+     |
+     +---- count <= limit ----> retry(data, attributes)
+     |                            |
+     |                         success: return 0
+     |                         failure: reject
+     |
+     +---- count > limit -----> handleError(data, attributes)
+                                  |
+                                reject
 ```
 
 `RetryProcessor` does not implement the broker-specific retry queue or delay policy. The supplied `retry` callback decides how and where to publish the message. The transport adapter must preserve the attributes if the retry counter is to survive delivery.
@@ -560,6 +567,16 @@ When integrating this library with a message broker or application:
 6. Define and test the application's handling for validation failures, exhausted retries, JSON parse failures, and dead-letter/error handling.
 7. Verify the exact retry-attempt and header-forwarding behavior before depending on it in production.
 
+## Examples:
+- [redis-messaging-sample](https://github.com/typescript-tutorial/redis-messaging-sample): An example to consume message from Redis.
+- [rabbitmq-sample](https://github.com/typescript-tutorial/rabbitmq-sample): An example to consume message from rabbitmq.
+- [activemq-sample](https://github.com/typescript-tutorial/activemq-sample): An example to consume message from activemq.
+- [pubsub-sample](https://github.com/typescript-tutorial/pubsub-sample): An example to consume message from pubsub.
+- [ibmmq-sample](https://github.com/typescript-tutorial/ibmmq-sample): An example to consume message from ibmmq.
+- [kafka-sample](https://github.com/typescript-tutorial/kafka-sample): An example to consume message from kafka.
+- [nats-sample](https://github.com/typescript-tutorial/nats-sample): An example to consume message from nats.
+- [sqs-sample](https://github.com/typescript-tutorial/sqs-sample): An example to consume message from AWS sqs.
+
 ## Related Projects
 
 | Library | Responsibility                           |
@@ -592,10 +609,10 @@ The library works with any message broker, including:
 
 - ActiveMQ: [activemq](https://www.npmjs.com/package/activemq), to wrap and simplify [rhea](https://www.npmjs.com/package/rhea)
 - RabbitMQ: [rabbitmq-transport](https://www.npmjs.com/package/rabbitmq-transport), to wrap and simplify [amqplib](https://www.npmjs.com/package/amqplib)
-- Apache Kafka: [kafka-plus](https://www.npmjs.com/package/kafka-plus), to wrap and simplify [kafkajs](https://www.npmjs.com/package/kafkajs) 
-- Google Pub/Sub: [google-pubsub](https://www.npmjs.com/package/google-pubsub), to wrap and simplify [@google-cloud/pubsub](https://www.npmjs.com/package/@google-cloud/pubsub) 
+- Apache Kafka: [kafka-plus](https://www.npmjs.com/package/kafka-plus), to wrap and simplify [kafkajs](https://www.npmjs.com/package/kafkajs)
+- Google Pub/Sub: [google-pubsub](https://www.npmjs.com/package/google-pubsub), to wrap and simplify [@google-cloud/pubsub](https://www.npmjs.com/package/@google-cloud/pubsub)
 - NATS: [nats-plus](https://www.npmjs.com/package/nats-plus), to wrap and simplify [nats](https://www.npmjs.com/package/nats)
-- IBM MQ: [ibmmq-plus](https://www.npmjs.com/package/ibmmq-plus), to wrap and simplify [ibmmq](https://www.npmjs.com/package/ibmmq) 
+- IBM MQ: [ibmmq-plus](https://www.npmjs.com/package/ibmmq-plus), to wrap and simplify [ibmmq](https://www.npmjs.com/package/ibmmq)
 - Redis: [redis-messaging](https://github.com/core-ts/redis-messaging), to wrap and simplify [redis](https://www.npmjs.com/package/redis)
 - Amazon SQS
 - Azure Service Bus

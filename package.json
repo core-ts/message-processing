@@ -1,6 +1,6 @@
 {
   "name": "message-processing",
-  "version": "0.0.7",
+  "version": "0.0.8",
   "description": "message processing",
   "main": "./lib/index.js",
   "types": "./src/index.ts",
