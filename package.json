@@ -1,6 +1,6 @@
 {
   "name": "message-processing",
-  "version": "0.0.8",
+  "version": "0.0.9",
   "description": "message processing",
   "main": "./lib/index.js",
   "types": "./src/index.ts",
@@ -19,11 +19,11 @@
     "url": "git@github.com/core-ts/message-processing"
   },
   "keywords": [
-    "message processing",
-    "message processor",
-    "message process",
     "message-processing",
+    "message processing",
     "message-processor",
-    "message-process"
+    "message processor",
+    "message-process",
+    "message process"
   ]
 }

@@ -52,16 +52,16 @@ Optional validation
    |              |
  return 0      write(data)
                   |
-             /    |     \
-         success failure  
-            |       |
-          result  configured retries?
+             /         \
+         success     failure  
+            |           |
+          result   configured retries?
                     /       \
                   yes        no
                    |          |
              timed retries  handleError
                    |          |
-              result or -1  reject
+             result or -1   reject
 ```
 
 ### `RetryProcessor`
@@ -78,23 +78,23 @@ RetryProcessor.process(data, attributes)
 Optional JSON parsing and validation
           |
           v
-write(data)
-     |
-  success --------------------> return write result
-     |
-  failure
-     |
-     v
-Increment retry-count attribute
-     |
-     +---- count <= limit ----> retry(data, attributes)
-     |                            |
-     |                         success: return 0
-     |                         failure: reject
-     |
-     +---- count > limit -----> handleError(data, attributes)
-                                  |
-                                reject
+     write(data)
+          |
+       success --------------------> return write result
+          |
+       failure
+          |
+          v
+     Increment retry-count attribute
+          |
+          +---- count <= limit ----> retry(data, attributes)
+          |                            |
+          |                         success: return 0
+          |                         failure: reject
+          |
+          +---- count > limit -----> handleError(data, attributes)
+                                       |
+                                     reject
 ```
 
 `RetryProcessor` does not implement the broker-specific retry queue or delay policy. The supplied `retry` callback decides how and where to publish the message. The transport adapter must preserve the attributes if the retry counter is to survive delivery.
@@ -815,29 +815,17 @@ This strategy is suitable for temporary failures such as:
 
 ```
    Consumer
-
        ↓
-
    Processor
-
        ↓
-
  Business Logic
-
        ↓
-
    Database
-
        ↓
-
    Failure
-
        ↓
-
 Retry immediately
-
        ↓
-
     Success
 ```
 
@@ -882,29 +870,17 @@ Retry sequence:
 
 ```
      Try
-
       ↓
-
  Wait 30 seconds
-
       ↓
-
     Retry
-
       ↓
-
  Wait 60 seconds
-
       ↓
-
     Retry
-
       ↓
-
 Wait 180 seconds
-
       ↓
-
     Retry
 ```
 
@@ -945,29 +921,17 @@ Instead of retrying immediately, the message is published to a retry queue.
 
 ```
   Consumer
-
       ↓
-
 RetryProcessor
-
       ↓
-
 Business Logic
-
       ↓
-
    Failure
-
       ↓
-
  Retry Queue
-
       ↓
-
 Delayed Consumer
-
       ↓
-
 Business Logic
 ```
 
@@ -996,22 +960,14 @@ const processor = new RetryProcessor(
 Retry queues automatically maintain retry counts.
 
 ```
-   Message
-
+    Message
        ↓
-
  retryCount = 1
-
        ↓
-
  retryCount = 2
-
        ↓
-
  retryCount = 3
-
        ↓
-
 Dead Letter Queue
 ```
 
@@ -1031,17 +987,11 @@ Messages are validated before business logic executes.
 
 ```
 Receive Message
-
        ↓
-
 Deserialize JSON
-
        ↓
-
    Validate
-
        ↓
-
  Business Logic
 ```
 
@@ -1230,25 +1180,15 @@ or any custom message transport.
 
 ```
 RabbitMQ Transport
-
         ↓
-
     Consumer
-
         ↓
-
     Processor
-
         ↓
-
   Business Logic
-
         ↓
-
      Writer
-
         ↓
-
    Destination (For example: Database)
 ```
 
@@ -1256,25 +1196,15 @@ or
 
 ```
 Kafka Transport
-
        ↓
-
    Consumer
-
        ↓
-
  RetryProcessor
-
        ↓
-
  Business Logic
-
        ↓
-
   Retry Queue
-
        ↓
-
   Destination (For example: Database)
 ```
 
